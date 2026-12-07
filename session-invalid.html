@@ -1,25 +1,38 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Link Expired | EarnNest</title>
-<link rel="stylesheet" href="css/styles.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Session Invalid - EarnNest</title>
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <div class="center-page">
-    <div class="icon-circle">!</div>
-    <h1>This link has expired or is invalid</h1>
-    <p>Please return to the EarnNest app and start the task again.</p>
-    <p id="error-detail" class="error-detail"></p>
+  <div class="centered-page">
+    <div class="error-card">
+      <svg class="error-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <h1 class="error-heading">This link has expired or is invalid</h1>
+      <p class="error-body">Please return to the EarnNest app and start the task again.</p>
+      <div id="error-detail-container" style="display: none; width: 100%;">
+        <div id="error-detail" class="error-detail"></div>
+      </div>
+    </div>
   </div>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const err = params.get('error');
-    if (err) {
-      document.getElementById('error-detail').textContent = err;
-    }
+    (function() {
+      const params = new URLSearchParams(window.location.search);
+      const errorMsg = params.get('error');
+      if (errorMsg) {
+        const detailEl = document.getElementById('error-detail');
+        const containerEl = document.getElementById('error-detail-container');
+        if (detailEl && containerEl) {
+          detailEl.textContent = 'Details: ' + errorMsg;
+          containerEl.style.display = 'block';
+        }
+      }
+    })();
   </script>
 </body>
 </html>

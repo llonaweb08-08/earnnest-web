@@ -1,33 +1,49 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>EarnNest Task</title>
-<link rel="stylesheet" href="css/styles.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EarnNest Task</title>
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
-  <div id="ad-zone-sdk-banner" class="ad-zone ad-zone-fixed-top">[SDK Banner Placeholder]</div>
+  <!-- Ad Zone 1: SDK Banner (Fixed position, top of page) -->
+  <div id="ad-zone-sdk-banner" class="ad-zone">
+    [SDK Banner Placeholder]
+  </div>
 
-  <div id="loading-state" class="loading">Loading article…</div>
+  <main class="container">
+    <!-- Initial Loading State -->
+    <div id="loading-state">
+      <div class="spinner"></div>
+      <p>Loading article task...</p>
+    </div>
 
-  <main id="article-container" style="display:none;">
-    <h1 id="article-title"></h1>
-    <div id="article-body"></div>
+    <!-- Article Content Container -->
+    <article id="article-container">
+      <h1 id="article-title" class="article-title"></h1>
+      <div id="article-body" class="article-body"></div>
 
-    <div id="ad-zone-outstream-video" class="ad-zone">[Outstream Video Placeholder]</div>
+      <!-- Ad Zone 3: Outstream Video (Inserted after article body) -->
+      <div id="ad-zone-outstream-video" class="ad-zone">
+        [Outstream Video Placeholder]
+      </div>
 
-    <section id="claim-section" style="display:none;">
-      <button id="claim-button" class="btn-primary">Claim Reward</button>
-      <p id="claim-status"></p>
-    </section>
+      <!-- Claim Reward Section -->
+      <section id="claim-section">
+        <button id="claim-button" class="btn-primary">Claim Reward</button>
+        <div id="claim-status"></div>
+      </section>
+    </article>
   </main>
 
-  <div id="ad-zone-interstitial" class="interstitial" style="display:none;">
-    <div class="interstitial-content">
-      <p>One moment…</p>
-      <div id="countdown-number" class="countdown">5</div>
+  <!-- Ad Zone 4: 5-Second Interstitial Overlay -->
+  <div id="ad-zone-interstitial" class="ad-zone" style="display: none;">
+    <div class="interstitial-card">
+      <div class="interstitial-label">[5-Second Interstitial Placeholder]</div>
+      <div class="countdown-box" id="countdown-number">5</div>
+      <div class="interstitial-subtext">Please wait while the ad completes...</div>
     </div>
   </div>
 

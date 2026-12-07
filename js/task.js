@@ -5,7 +5,7 @@
 (function () {
   const SUPABASE_BASE_URL = 'https://sseubghheacqkmfutlcx.supabase.co/functions/v1';
 
-  // 1. Fragment parser — reads #session_id=...&token=... from the URL
+  // 1. Fragment Parser
   function parseHashParams() {
     const hash = window.location.hash.startsWith('#')
       ? window.location.hash.substring(1)
@@ -28,19 +28,20 @@
     return params;
   }
 
+  const { session_id, token } = parseHashParams();
+
+  // 2. Validate Session ID and Token presence
+  if (!session_id || !token) {
+    redirectToInvalid('Missing session_id or token in URL fragment.');
+    return;
+  }
+
   function redirectToInvalid(errorMsg) {
     let target = 'session-invalid.html';
     if (errorMsg) {
       target += '?error=' + encodeURIComponent(errorMsg);
     }
     window.location.href = target;
-  }
-
-  const { session_id, token } = parseHashParams();
-
-  if (!session_id || !token) {
-    redirectToInvalid('Missing session_id or token in URL fragment.');
-    return;
   }
 
   // Tracking state
@@ -56,19 +57,19 @@
   let completionTriggered = false;
   const observedZones = new Set();
 
-  // 2. track-event helper
-  async function trackEvent(eventType, payload) {
+  // API Call helper for track-event
+  async function trackEvent(eventType, payload = {}) {
     try {
-      await fetch(SUPABASE_BASE_URL + '/track-event', {
+      await fetch(`${SUPABASE_BASE_URL}/track-event`, {
         method: 'POST',
         headers: {
-          'Authorization': 'Bearer ' + token,
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           session_id: session_id,
           event_type: eventType,
-          payload: payload || {}
+          payload: payload
         })
       });
     } catch (err) {
@@ -76,28 +77,26 @@
     }
   }
 
-  // 3. Fetch article data
+  // 3. Fetch Article Data
   async function loadArticle() {
     try {
-      const response = await fetch(SUPABASE_BASE_URL + '/get-article', {
+      const response = await fetch(`${SUPABASE_BASE_URL}/get-article`, {
         method: 'POST',
         headers: {
-          'Authorization': 'Bearer ' + token,
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ session_id: session_id })
       });
 
       if (!response.ok) {
-        let errorText = 'HTTP Error ' + response.status;
+        let errorText = `HTTP Error ${response.status}: ${response.statusText}`;
         try {
           const errData = await response.json();
           if (errData && (errData.error || errData.message)) {
             errorText = errData.error || errData.message;
           }
-        } catch (_e) {
-          // ignore — body wasn't JSON
-        }
+        } catch (_) {}
         redirectToInvalid(errorText);
         return;
       }
@@ -115,10 +114,11 @@
     }
   }
 
-  // 4. Render article and set up ad zones
+  // 4. Render Article & Setup Ad Zones
   function renderArticle(article) {
     document.title = (article.title || 'EarnNest Task') + ' | EarnNest';
 
+    // Set meta description
     if (article.meta_description) {
       let meta = document.querySelector('meta[name="description"]');
       if (!meta) {
@@ -140,16 +140,17 @@
       bodyEl.innerHTML = '';
       const paragraphs = (article.body || '')
         .split(/\r?\n+/)
-        .map(function (p) { return p.trim(); })
-        .filter(function (p) { return p.length > 0; });
+        .map(p => p.trim())
+        .filter(p => p.length > 0);
 
       const midIndex = Math.max(1, Math.floor(paragraphs.length / 2));
 
-      paragraphs.forEach(function (pText, idx) {
+      paragraphs.forEach((pText, idx) => {
         const p = document.createElement('p');
         p.textContent = pText;
         bodyEl.appendChild(p);
 
+        // Insert infeed native ad zone partway through body
         if (idx + 1 === midIndex) {
           const infeedAd = document.createElement('div');
           infeedAd.id = 'ad-zone-infeed-native';
@@ -160,21 +161,25 @@
       });
     }
 
+    // Hide loading, show article
     if (loadingEl) loadingEl.style.display = 'none';
     if (articleContainer) articleContainer.style.display = 'block';
 
-    setTimeout(function () {
+    // Start 15s timer after render
+    setTimeout(() => {
       timer15sPassed = true;
       checkCompletionReady();
     }, 15000);
 
+    // Setup intersection observer for ad zones
     setupAdZoneObserver();
 
+    // Attach scroll listener & trigger initial scroll check
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
   }
 
-  // 5. Intersection observer for ad zone visibility — fully self-contained
+    // 5. Intersection Observer for Ad Zones
   function setupAdZoneObserver() {
     const zoneIds = [
       'ad-zone-sdk-banner',
@@ -183,8 +188,8 @@
       'ad-zone-interstitial'
     ];
 
-    const observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
         if (entry.isIntersecting && entry.intersectionRatio > 0) {
           const zoneId = entry.target.id;
           if (!observedZones.has(zoneId)) {
@@ -195,7 +200,7 @@
       });
     }, { threshold: 0.1 });
 
-    zoneIds.forEach(function (id) {
+    zoneIds.forEach((id) => {
       const el = document.getElementById(id);
       if (el) {
         observer.observe(el);
@@ -203,7 +208,7 @@
     });
   }
 
-  // 6. Scroll tracking
+  // 6. Scroll Tracking
   function handleScroll() {
     const scrollHeight = document.documentElement.scrollHeight;
     const clientHeight = window.innerHeight || document.documentElement.clientHeight;
@@ -215,9 +220,10 @@
       currentPercent = (scrollTop / maxScroll) * 100;
     }
 
+    // Handle rounding for 100% threshold
     const isAtBottom = maxScroll <= 0 || currentPercent >= 99.5;
 
-    scrollThresholds.forEach(function (t) {
+    scrollThresholds.forEach(t => {
       if (!t.fired) {
         if (t.percent === 100 && isAtBottom) {
           t.fired = true;
@@ -232,7 +238,7 @@
     });
   }
 
-  // 7. Completion check -> interstitial flow
+  // 7. Check Completion Criteria & Trigger Interstitial Flow
   function checkCompletionReady() {
     if (scroll100Fired && timer15sPassed && !completionTriggered) {
       completionTriggered = true;
@@ -249,7 +255,7 @@
     let timeLeft = 5;
     countdownEl.textContent = timeLeft;
 
-    const interval = setInterval(function () {
+    const interval = setInterval(() => {
       timeLeft -= 1;
       countdownEl.textContent = Math.max(0, timeLeft);
 
@@ -261,12 +267,15 @@
     }, 1000);
   }
 
-  // 8. Claim reward flow
+  // 8. Claim Reward Flow
   function showClaimButton() {
     const claimSection = document.getElementById('claim-section');
     const claimBtn = document.getElementById('claim-button');
     if (claimSection) claimSection.style.display = 'block';
-    if (claimBtn) claimBtn.onclick = handleClaimTask;
+
+    if (claimBtn) {
+      claimBtn.onclick = handleClaimTask;
+    }
   }
 
   async function handleClaimTask() {
@@ -283,30 +292,28 @@
     }
 
     try {
-      const response = await fetch(SUPABASE_BASE_URL + '/claim-task', {
+      const response = await fetch(`${SUPABASE_BASE_URL}/claim-task`, {
         method: 'POST',
         headers: {
-          'Authorization': 'Bearer ' + token,
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ session_id: session_id })
       });
 
-      let data = null;
+      let data;
       try {
         data = await response.json();
-      } catch (_e) {
-        // ignore — body wasn't JSON
-      }
+      } catch (_) {}
 
       if (response.ok && data && data.success) {
         if (claimStatus) {
           claimStatus.className = 'status-success';
-          claimStatus.textContent = '✓ Task complete!';
+          claimStatus.innerHTML = 'âœ“ Task complete!';
         }
         if (claimBtn) claimBtn.style.display = 'none';
       } else {
-        const errorMsg = (data && (data.error || data.message)) || ('Claim failed (HTTP ' + response.status + ')');
+        const errorMsg = (data && (data.error || data.message)) || `Claim failed (HTTP ${response.status})`;
         if (claimStatus) {
           claimStatus.className = 'status-error';
           claimStatus.textContent = errorMsg;
@@ -328,6 +335,6 @@
     }
   }
 
-  // Initialize once the page is ready
+  // Initialize
   document.addEventListener('DOMContentLoaded', loadArticle);
 })();
